@@ -15,6 +15,7 @@
     "node": ">=20"
   },
   "dependencies": {
+    "api": "^5.0.8",
     "express": "^5.3.0"
   }
 }

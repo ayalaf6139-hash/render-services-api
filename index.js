@@ -1,4 +1,8 @@
 import express from 'express';
+import api from 'api';
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
 
 const app = express();
 
@@ -8,6 +12,10 @@ const PORT = process.env.PORT || 3000;
 // ה-API Key של Render נשמר כמשתנה סביבה ולא בקוד, כדי שלא יעלה ל-GitHub
 // (לוקלית - בקובץ .env, ב-Render - בלשונית Environment)
 const RENDER_API_KEY = process.env.RENDER_API_KEY;
+
+// יצירת ה-SDK של Render באמצעות הפקג' api (כמו בקוד שנוצר בתיעוד של Render API).
+// הגדרת ה-endpoint (Services -> List Services) נטענת מהקובץ render-api.json
+const sdk = api(require('./render-api.json'));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Render Services API', endpoints: ['GET /services'] });
@@ -21,23 +29,14 @@ app.get('/services', async (req, res) => {
   }
 
   try {
-    const response = await fetch('https://api.render.com/v1/services?limit=100', {
-      headers: {
-        accept: 'application/json',
-        authorization: `Bearer ${RENDER_API_KEY}`,
-      },
-    });
-
-    if (!response.ok) {
-      return res.status(response.status).json({ error: await response.text() });
-    }
+    sdk.auth(RENDER_API_KEY);
+    const { data } = await sdk.listServices({ includePreviews: 'true', limit: '100' });
 
     // Render מחזיר מערך של { cursor, service } - נחזיר רק את ה-service עצמו
-    const data = await response.json();
     res.json(data.map(item => item.service));
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message });
+    console.error(err.status, err.message);
+    res.status(err.status || 500).json({ error: err.data || err.message });
   }
 });
 
